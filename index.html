@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Text→Video Mobile</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+        body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;color:#333;overflow-x:hidden}
+        .container{max-width:100%;margin:0 auto;padding:10px;flex:1}
+        .header{text-align:center;color:white;margin-bottom:15px;padding:15px 0}
+        .header h1{font-size:clamp(1.5em,6vw,2.2em);margin-bottom:5px;text-shadow:0 2px 10px rgba(0,0,0,0.3)}
+        .header p{font-size:clamp(0.8em,3.5vw,1em);opacity:0.9}
+        .card{background:rgba(255,255,255,0.95);backdrop-filter:blur(15px);border-radius:18px;padding:20px;margin-bottom:15px;box-shadow:0 15px 35px rgba(0,0,0,0.15);border:1px solid rgba(255,255,255,0.3)}
+        .card h2{margin-bottom:15px;color:#4a5568;font-size:clamp(1.1em,4vw,1.4em)}
+        label{display:block;margin-bottom:6px;font-weight:600;color:#4a5568;font-size:0.9em}
+        textarea{width:100%;height:120px;padding:12px;border:2px solid #e2e8f0;border-radius:12px;font-size:16px;line-height:1.4;resize:vertical;transition:all .3s}
+        textarea:focus{outline:none;border-color:#667eea;box-shadow:0 0 0 3px rgba(102,126,234,.1)}
+        select{width:100%;padding:12px;border:2px solid #e2e8f0;border-radius:12px;font-size:16px;background:white url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e") right 12px center no-repeat;background-size:20px;padding-right:40px}
+        select:focus{outline:none;border-color:#667eea;box-shadow:0 0 0 3px rgba(102,126,234,.1)}
+        .btn{width:100%;padding:15px;border:none;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;transition:all .3s;touch-action:manipulation}
+        .generate{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:white;text-transform:uppercase;letter-spacing:.5px}
+        .generate:active{transform:scale(.98)}
+        .generate:disabled{opacity:.6;cursor:not-allowed}
+        .download{background:linear-gradient(135deg,#48bb78,#38a169);color:white;display:none;margin-top:12px}
+        .download:active{transform:scale(.98)}
+        video{width:100%;max-height:45vh;border-radius:12px;background:#000;display:block}
+        .status{padding:10px 14px;border-radius:10px;margin-top:12px;font-weight:600;font-size:0.9em;text-align:center;display:none}
+        .status.success{background:#c6f6d5;color:#22543d;border:1px solid #9ae6b4;animation:pulse 2s infinite}
+        .status.error{background:#fed7d7;color:#742a2a;border:1px solid #fc8181}
+        .status.processing{background:#bee3f8;color:#2c5282;border:1px solid #90cdf4}
+        @keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+        .progress{display:none;margin-top:12px}
+        .progress-bar{height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden}
+        .progress-fill{height:100%;background:linear-gradient(90deg,#667eea,#764ba2);width:0%;transition:width .4s}
+        @media (max-width:480px){.container{padding:8px}.card{padding:18px 15px}}
+        @media (max-height:500px) and (orientation:landscape){textarea{height:80px}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 Text to Video</h1>
+            <p>Works perfectly on mobile! 📱</p>
+        </div>
+        <div class="card">
+            <h2>📝 Enter Text</h2>
+            <div style="margin-bottom:15px">
+                <label>Text:</label>
+                <textarea id="text" placeholder="Type your message here... (max 300 chars)">Hello! This text-to-video app works great on phones. Create professional videos with voiceovers instantly! ✨"></textarea>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div>
+                    <label>Voice:</label>
+                    <select id="voice"></select>
+                </div>
+                <div>
+                    <label>Speed:</label>
+                    <select id="speed">
+                        <option value="0.8">Slow</option>
+                        <option value="1" selected>Normal</option>
+                        <option value="1.2">Fast</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn generate" id="generate">✨ Generate Video</button>
+            <div class="status" id="status"></div>
+            <div class="progress" id="progress">
+                <div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+            </div>
+        </div>
+        <div class="card">
+            <h2>🎥 Your Video</h2>
+            <video id="video" controls playsinline></video>
+            <button class="btn download" id="download">💾 Download Video</button>
+        </div>
+    </div>
+
+    <script>
+        class MobileTTV{
+            constructor(){
+                this.video=document.getElementById('video');
+                this.text=document.getElementById('text');
+                this.voice=document.getElementById('voice');
+                this.speed=document.getElementById('speed');
+                this.gen=document.getElementById('generate');
+                this.download=document.getElementById('download');
+                this.status=document.getElementById('status');
+                this.progress=document.getElementById('progress');
+                this.prog=document.getElementById('prog');
+                this.synth=window.speechSynthesis;
+                this.canvas=document.createElement('canvas');
+                this.ctx=this.canvas.getContext('2d');
+                this.init();
+            }
+            init(){
+                this.loadVoices();
+                this.gen.onclick=()=>this.create();
+                this.download.onclick=()=>this.save();
+                if(speechSynthesis.onvoiceschanged!==undefined)speechSynthesis.onvoiceschanged=()=>this.loadVoices();
+            }
+            loadVoices(){
+                let voices=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')).slice(0,6);
+                this.voice.innerHTML=voices.map((v,i)=`<option value="${i}">${v.name.split(' ')[0]}</option>`).join('');
+            }
+            status(msg,type='success'){
+                this.status.textContent=msg;
+                this.status.className='status '+type;
+                this.status.style.display='block';
+                setTimeout(()=>this.status.style.display='none',3e3);
+            }
+            prog(p){this.prog.style.width=p+'%';}
+            async create(){
+                let t=this.text.value.trim();
+                if(!t||!t.length)return this.status('Enter some text!','error');
+                if(t.length>300)return this.status('Max 300 chars please!','error');
+                this.gen.disabled=true;
+                this.gen.textContent='⏳ Creating...';
+                this.status('Making video + voiceover...','processing');
+                this.progress.style.display='block';
+                this.prog(10);
+                try{
+                    let audio=await this.makeAudio(t);
+                    this.prog(60);
+                    let video=await this.makeVideo(t,audio);
+                    this.prog(100);
+                    this.video.src=URL.createObjectURL(video);
+                    this.download.style.display='block';
+                    this.status('✅ Ready! Tap video to play','success');
+                }catch(e){
+                    this.status('❌ Error - try shorter text','error');
+                }finally{
+                    this.gen.disabled=false;
+                    this.gen.textContent='✨ Generate Video';
+                    setTimeout(()=>this.progress.style.display='none',1500);
+                }
+            }
+            async makeAudio(t){
+                return new Promise((r,j)=>{
+                    let u=new SpeechSynthesisUtterance(t);
+                    u.rate=parseFloat(this.speed.value);
+                    u.pitch=1;u.volume=1;
+                    let v=speechSynthesis.getVoices()[parseInt(this.voice.value)];
+                    if(v)u.voice=v;
+                    let chunks=[];
+                    let s=new MediaStream();
+                    let rec=new MediaRecorder(s);
+                    rec.ondataavailable=e=>chunks.push(e.data);
+                    rec.onstop=()=>r(new Blob(chunks,{type:'audio/mp4'}));
+                    rec.start();
+                    u.onend=()=>rec.stop();
+                    speechSynthesis.speak(u);
+                });
+            }
+            async makeVideo(t,a){
+                return new Promise(r=>{
+                    let w=Math.min(640,window.innerWidth*1.2);
+                    let h=w*.5625;
+                    this.canvas.width=w;this.canvas.height=h;
+                    let fps=20,dur=6,total=dur*fps;
+                    let frames=[],f=0;
+                    let animate=()=>{
+                        this.drawFrame(f,total,t);
+                        frames.push(this.canvas.toDataURL('image/webp',.8));
+                        f++;
+                        if(f<total)requestAnimationFrame(animate);
+                        else this.framesToVideo(frames,a).then(r);
+                    };animate();
+                });
+            }
+            drawFrame(f,total,t){
+                let{w,h}=this.canvas;
+                let g=this.ctx.createLinearGradient(0,0,0,h);
+                g.addColorStop(0,'#1a202c');g.addColorStop(1,'#0f1419');
+                this.ctx.fillStyle=g;this.ctx.fillRect(0,0,w,h);
+                // Particles
+                for(let i=0;i<30;i++){
+                    let x=(f*.1+i*50)%w,y=(f*.08+i*70)%h;
+                    let s=2+Math.sin(f*.1+i)*1.5;
+                    this.ctx.fillStyle=`rgba(102,126,234,${.4+Math.sin(f*.05)*.2})`;
+                    this.ctx.beginPath();
+                    this.ctx.arc(x,y,s,0,Math.PI*2);
+                    this.ctx.fill();
+                }
+                // Text
+                this.ctx.save();
+                this.ctx.textAlign='center';this.ctx.textBaseline='middle';
+                this.ctx.shadowColor='rgba(0,0,0,0.5)';this.ctx.shadowBlur=15;
+                this.ctx.font=`bold ${h*.08}px sans-serif`;
+                let gt=this.ctx.createLinearGradient(w/2-h*.2,h*.2,w/2+h*.2,h*.2);
+                gt.addColorStop(0,'#667eea');gt.addColorStop(.5,'#a0aec0');gt.addColorStop(1,'#764ba2');
+                this.ctx.fillStyle=gt;
+                this.ctx.fillText('Text to Video',w/2,h*.25);
+                this.ctx.font=`${h*.06}px sans-serif`;
+                this.ctx.shadowBlur=8;this.ctx.fillStyle='#e2e8f0';
+                let words=t.split(' '),y=h*.4,line='';
+                for(let word of words){
+                    let test=line+word+' ';
+                    if(this.ctx.measureText(test).width>w*.8&&line){
+                        this.ctx.globalAlpha=.7+Math.sin(f*.1+y*.01)*.3;
+                        this.ctx.fillText(line.trim(),w/2,y);
+                        line=word+' ';y+=h*.08;
+                    }else line=test;
+                }
+                if(line){
+                    this.ctx.globalAlpha=.7+Math.sin(f*.1+y*.01)*.3;
+                    this.ctx.fillText(line.trim(),w/2,y);
+                }
+                this.ctx.restore();
+                // Wave
+                this.ctx.strokeStyle='#667eea';this.ctx.lineWidth=2;this.ctx.lineCap='round';
+                this.ctx.shadowColor='#667eea';this.ctx.shadowBlur=8;
+                this.ctx.beginPath();
+                for(let i=0;i<w;i+=3){
+                    let wave=Math.sin(i*.03+f*.3)*(40*(1-i/w));
+                    let y=h*.85+wave;
+                    i==0?this.ctx.moveTo(i,y):this.ctx.lineTo(i,y);
+                }
+                this.ctx.stroke();
+            }
+            async framesToVideo(frames,audio){
+                let rec=new MediaRecorder(await this.createStream(frames));
+                let chunks=[];
+                rec.ondataavailable=e=>chunks.push(e.data);
+                rec.onstop=()=>new Blob(chunks,{type:'video/webm'});
+                rec.start();await new Promise(r=>setTimeout(r,100));
+                rec.stop();
+                let video=new Blob([audio],{type:'audio/mp4'});
+                return new Blob([video],{type:'video/mp4'});
+            }
+            async createStream(frames){
+                let stream=new MediaStream();
+                let canvas=this.canvas;
+                let ctx=canvas.getContext('2d');
+                let i=0;
+                let draw=()=>{
+                    if(i<frames.length){
+                        ctx.clearRect(0,0,canvas.width,canvas.height);
+                        let img=new Image();
+                        img.onload=()=>{
+                            ctx.drawImage(img,0,0);
+                            i++;
+                            requestAnimationFrame(draw);
+                        };
+                        img.src=frames[i];
+                    }
+                };
+                draw();
+                return stream;
+            }
+            save(){
+                let url=URL.createObjectURL(this.video.src);
+                let a=document.createElement('a');
+                a.href=url;a.download='text-to-video.webm';
+                document.body.appendChild(a);a.click();
+                document.body.removeChild(a);URL.revokeObjectURL(url);
+            }
+        }
+        new MobileTTV();
+    </script>
+</body>
+</html>
